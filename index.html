@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OPTIONS CALCULATOR</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">OPTIONS CALCULATOR</div>
+      <div class="controls">
+        <label class="ctl">
+          <span>Symbol</span>
+          <input id="inp-symbol" type="text" value="NIFTY" />
+        </label>
+        <label class="ctl">
+          <span>Spot</span>
+          <input id="inp-spot" type="number" step="0.05" />
+        </label>
+        <label class="ctl">
+          <span>Strike</span>
+          <input id="inp-strike" type="number" step="1" placeholder="e.g. 24500" />
+        </label>
+        <label class="ctl">
+          <span>DTE</span>
+          <input id="inp-dte" type="range" min="0" max="90" value="1" />
+          <span id="lbl-dte" class="chip">1d</span>
+        </label>
+        <button id="btn-reset-prices" class="btn">Reset Prices</button>
+        <button id="btn-export" class="btn">Export</button>
+        <input id="file-import" type="file" accept="application/json" hidden />
+        <button id="btn-import" class="btn">Import</button>
+        <button id="btn-theme" class="btn" title="Toggle theme">Theme</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="left-col" style="display:grid; grid-template-rows:auto auto 1fr;">
+        <div class="panel" style="min-height:0; overflow:hidden;">
+          <div class="panel-title">Market Inputs</div>
+          <div class="grid2">
+            <label>
+              <span>Global IV %</span>
+              <input id="inp-global-iv" type="number" step="0.1" />
+            </label>
+            <label>
+              <span>r %</span>
+              <input id="inp-r" type="number" step="0.05" />
+            </label>
+            <label>
+              <span>q %</span>
+              <input id="inp-q" type="number" step="0.05" />
+            </label>
+            <label>
+              <span>Lot Size</span>
+              <input id="inp-lot" type="number" step="1" />
+            </label>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title with-tabs">
+            <span>Strategies</span>
+            <div class="tabs small" id="preset-tabs">
+              <button data-tab="bullish" class="active">Bullish</button>
+              <button data-tab="bearish">Bearish</button>
+              <button data-tab="neutral">Neutral</button>
+              <button data-tab="others">Others</button>
+            </div>
+          </div>
+          <div class="preset-grid" id="preset-grid"></div>
+        </div>
+
+        <div class="panel" style="min-height:0; overflow:hidden;">
+          <div class="panel-title">Legs</div>
+          <div class="table-wrap">
+            <table class="legs" id="legs-table">
+              <thead>
+                <tr>
+                  <th>Side</th>
+                  <th>Type</th>
+                  <th>Expiry</th>
+                  <th>Strike</th>
+                  <th>Qty(lots)</th>
+                  <th>IV %</th>
+                  <th>Price</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="legs-tbody"></tbody>
+            </table>
+          </div>
+          <div class="row-actions">
+            <button id="btn-add-leg" class="btn">Add Leg</button>
+            <div class="spacer"></div>
+            <div id="lbl-net-premium" class="chip">Net Premium: 0.00</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="right-col">
+        <div class="summary" id="summary-bar">
+          <div class="chip" id="chip-net">Net Credit</div>
+          <div class="chip" id="chip-maxp">Max Profit</div>
+          <div class="chip" id="chip-maxl">Max Loss</div>
+          <div class="chip" id="chip-bes">Breakeven(s)</div>
+          <div class="chip" id="chip-pop">POP</div>
+          <div class="chip" id="chip-maxpain">Max Pain</div>
+          <div class="chip" id="chip-pcr">PCR</div>
+        </div>
+
+        <div class="tabs" id="main-tabs">
+          <button data-tab="payoff" class="active">Payoff Graph</button>
+          <button data-tab="pnl">P&L Table</button>
+          <button data-tab="greeks">Greeks</button>
+          <button data-tab="oi">OI & Max Pain</button>
+        </div>
+
+        <div class="tab-body" data-tab="payoff">
+          <div class="chart-wrap">
+            <canvas id="payoff-canvas" width="1200" height="520"></canvas>
+          </div>
+          <div class="toggles">
+            <label><input type="checkbox" id="toggle-expiry" checked /> On-Expiry</label>
+            <label><input type="checkbox" id="toggle-target" checked /> On-Target-Date</label>
+            <span class="chip" style="margin-left:auto">Y: Profit / loss | Y2: Open Interest</span>
+          </div>
+        </div>
+
+        <div class="tab-body hidden" data-tab="pnl">
+          <div id="pnl-table" class="table-wrap"></div>
+          <button id="btn-export-csv" class="btn">Export CSV</button>
+        </div>
+
+        <div class="tab-body hidden" data-tab="greeks">
+          <div id="greeks-table" class="table-wrap"></div>
+        </div>
+
+        <div class="tab-body hidden" data-tab="oi">
+          <div class="panel">
+            <div class="panel-title">Open Interest</div>
+            <div class="oi-inputs">
+              <button id="btn-oi-add" class="btn">Add OI Row</button>
+              <button id="btn-oi-seed" class="btn">Seed Strikes</button>
+              <button id="btn-oi-clear" class="btn">Clear</button>
+            </div>
+            <div class="table-wrap">
+              <table class="oi" id="oi-table">
+                <thead>
+                  <tr>
+                    <th>Strike</th>
+                    <th>Call OI</th>
+                    <th>Put OI</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="oi-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="oi-canvas" width="1200" height="220"></canvas>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      Educational use only. - By 
+      <a href="https://www.linkedin.com/in/nathal-dawson-com/" target="_blank" rel="noopener" style="color: var(--accent-magenta); text-decoration: underline;">
+        Nathal Dawson
+      </a>
+    </footer>
+
+    <script type="module" src="main.js"></script>
+  </body>
+  </html>
+
+
